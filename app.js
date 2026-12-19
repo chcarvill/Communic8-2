@@ -6,7 +6,7 @@
    ============================================================ */
 
 const STORAGE_KEY = "communic8_marketing_state_v1";
-const APP_NAME = "Communic8"; // change the displayed name here
+const APP_NAME = "Communic8 Board"; // change the displayed name here
 const FOCUS_SLOTS = 3;
 const FOCUS_DEFAULTS = ["Direct outreach — cold", "Content — video & audio", "Partnerships & referral"];
 
@@ -83,9 +83,9 @@ async function boot() {
   }
   migrateState();
   saveToStorage();
-  document.title = APP_NAME + " — Marketing & Sales Board";
+  document.title = APP_NAME;
   const h1 = document.querySelector("header h1");
-  if (h1) h1.textContent = APP_NAME + " — Marketing & Sales Board";
+  if (h1) h1.textContent = APP_NAME;
   const resultPre = readResultPrefill();
   if (resultPre) STATE.currentBoard = "results";
   wireBoardTabs();

@@ -1,6 +1,6 @@
 {
-  "name": "Communic8 — Marketing & Sales Board",
-  "short_name": "Communic8",
+  "name": "Communic8 Board",
+  "short_name": "Communic8 Board",
   "description": "A personal board for holding every marketing and sales idea for the coaching business, anchored to a real calendar.",
   "start_url": "./index.html",
   "scope": "./",
