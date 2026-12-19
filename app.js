@@ -86,10 +86,13 @@ async function boot() {
   document.title = APP_NAME + " — Marketing & Sales Board";
   const h1 = document.querySelector("header h1");
   if (h1) h1.textContent = APP_NAME + " — Marketing & Sales Board";
+  const resultPre = readResultPrefill();
+  if (resultPre) STATE.currentBoard = "results";
   wireBoardTabs();
   wireFocusStrip();
   wireResults();
   render();
+  if (resultPre) applyResultPrefill(resultPre);
 }
 
 /* Brings older saved boards up to date with the tab reorg: tags any     */
@@ -196,6 +199,110 @@ function wireResults() {
     if (del && confirm("Delete this entry?")) { STATE.results = STATE.results.filter((r) => r.id !== del.dataset.resDel); saveToStorage(); renderResults(); }
   });
   el.addEventListener("change", (e) => { if (e.target.id === "res-range") { RESULTS_RANGE = e.target.value; renderResults(); } });
+}
+
+/* Links to the other apps. The address is asked for once and remembered. */
+function c8Link(key) { return localStorage.getItem("communic8_link_" + key) || C8_DEFAULTS[key] || ""; }
+function c8SetLink(key) {
+  const v = prompt("Paste the web address of your " + key + " app (the page you open in the browser):", c8Link(key));
+  if (v !== null) localStorage.setItem("communic8_link_" + key, v.trim());
+}
+function c8Open(key, params) {
+  if (!c8Link(key)) c8SetLink(key);
+  if (!c8Link(key)) return;
+  const link = document.createElement("a");
+  link.href = c8Link(key).split("?")[0] + "?" + new URLSearchParams(params).toString();
+  link.target = "_blank"; link.rel = "noopener";
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
+}
+
+var C8_SELF = "board";
+var C8_APPS = [
+  { key: 'board', name: 'Board', desc: 'Plan, focus channels, results' },
+  { key: 'calls', name: 'Calls', desc: 'Offers, prospects, call log' },
+  { key: 'orate', name: 'Orate', desc: 'Speaking practice' },
+  { key: 'mission', name: 'Mission Control', desc: 'Tasks' }
+];
+var C8_DEFAULTS = { mission: 'https://chcarvill.github.io/Mission-Control/' };
+/* Remember this app's own address, so the other Communic8 apps on this site can find it. */
+try { localStorage.setItem('communic8_link_' + C8_SELF, location.origin + location.pathname); } catch (e) {}
+
+function c8AppsMenu(btn) {
+  var old = document.getElementById('c8-apps-menu');
+  if (old) { old.remove(); return; }
+  var m = document.createElement('div');
+  m.id = 'c8-apps-menu';
+  m.style.cssText = 'position:absolute;z-index:9999;min-width:250px;background:#fff;color:#222;border:1px solid #ccc;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:6px;font:13px system-ui,sans-serif';
+  C8_APPS.forEach(function(app) {
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:6px;padding:2px';
+    var go = document.createElement('button');
+    go.style.cssText = 'flex:1;text-align:left;background:none;border:none;padding:7px 8px;border-radius:6px;cursor:pointer;font:inherit;color:inherit';
+    var here = app.key === C8_SELF, set = !!c8Link(app.key);
+    go.textContent = app.name + ' — ' + (here ? 'you are here' : set ? app.desc : 'tap to add address');
+    go.style.fontWeight = here ? '600' : '400';
+    go.disabled = here;
+    go.onclick = function() { m.remove(); c8Open(app.key, {}); };
+    var ed = document.createElement('button');
+    ed.textContent = '✎'; ed.title = 'Change the address of ' + app.name;
+    ed.style.cssText = 'background:none;border:none;cursor:pointer;color:#888;padding:6px';
+    ed.onclick = function() { c8SetLink(app.key); m.remove(); };
+    row.appendChild(go); row.appendChild(ed); m.appendChild(row);
+  });
+  var r = btn.getBoundingClientRect();
+  m.style.top = (window.scrollY + r.bottom + 6) + 'px';
+  m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + 'px';
+  document.body.appendChild(m);
+  setTimeout(function() { document.addEventListener('click', function close(e) { if (!m.contains(e.target) && e.target !== btn) { m.remove(); document.removeEventListener('click', close); } }); }, 0);
+}
+
+/* Receiving numbers from the calling app: opens Results with the form filled in. */
+function readResultPrefill() {
+  const p = new URLSearchParams(location.search);
+  if (!p.get("c8res")) return null;
+  history.replaceState(null, "", location.pathname);
+  return { channel: p.get("channel") || "", hours: p.get("hours") || "", enq: p.get("enq") || "", wins: p.get("wins") || "", note: p.get("note") || "" };
+}
+function applyResultPrefill(pre) {
+  Object.entries({ "res-channel": pre.channel, "res-hours": pre.hours, "res-enq": pre.enq, "res-wins": pre.wins, "res-note": pre.note }).forEach(([id, v]) => {
+    const el = document.getElementById(id); if (el) el.value = v;
+  });
+}
+
+/* Export / import: move or restore the whole board between devices. */
+function exportBoardData() {
+  const blob = new Blob([JSON.stringify(STATE, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "communic8-board-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function importBoardData(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { alert("That file isn't a board backup, so nothing was changed."); return false; }
+  if (!data || !Array.isArray(data.ideas) || !Array.isArray(data.categories)) { alert("That file doesn't look like a board backup, so nothing was changed."); return false; }
+  if (!confirm("This replaces everything on this device with the contents of the file (" + data.ideas.length + " ideas). Continue?")) return false;
+  Object.keys(STATE).forEach((k) => delete STATE[k]);
+  Object.assign(STATE, data);
+  migrateState();
+  saveToStorage();
+  location.reload();
+  return true;
+}
+
+function pickImportFile() {
+  const input = document.getElementById("import-file");
+  input.value = "";
+  input.onchange = () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => importBoardData(String(r.result));
+    r.readAsText(f);
+  };
+  input.click();
 }
 
 function renderFocusStrip() {
@@ -529,6 +636,7 @@ function renderCanvas() {
     const creationChild = STATE.children.find((c) => c.ideaId === idea.id && c.type === "creation");
     const applicationChild = STATE.children.find((c) => c.ideaId === idea.id && c.type === "application");
     const canSendToDo = STATE.currentBoard === "content" && (idea.strategicObjective || idea.description);
+    const canSendToCalls = (STATE.currentBoard === "content" || STATE.currentBoard === "f2f");
 
     card.innerHTML = `
       <span class="cat-tag" style="color: var(--${cat.color});">${escapeHtml(cat.label)}</span>
@@ -541,6 +649,7 @@ function renderCanvas() {
         <button class="spawn-btn application ${applicationChild ? "spawned" : ""}" data-action="spawn-application" data-idea="${idea.id}">
           <img src="assets/icon-application.png" alt="" /> ${applicationChild ? "Doing ✓" : "Do it"}
         </button>
+        ${canSendToCalls ? `<button class="spawn-btn send-to-do" data-action="send-to-calls" data-idea="${idea.id}" title="Open in the calling app as a draft offer">→ Send to calls</button>` : ""}
         ${canSendToDo ? `<button class="spawn-btn send-to-do" data-action="send-to-do" data-idea="${idea.id}" title="Open in Mission Control's Do, ready to add as a task">→ Send to Do</button>` : ""}
       </div>
       <div class="idea-children"></div>
@@ -1026,6 +1135,12 @@ document.addEventListener("click", (e) => {
     return;
   }
 
+  const sendToCallsBtn = e.target.closest("[data-action='send-to-calls']");
+  if (sendToCallsBtn) {
+    const idea = STATE.ideas.find((i) => i.id === sendToCallsBtn.dataset.idea);
+    if (idea) c8Open("calls", { c8offer: idea.title, c8id: idea.id, c8note: [idea.description, idea.strategicObjective && "Objective: " + idea.strategicObjective].filter(Boolean).join("\n\n") });
+    return;
+  }
   const sendToDoBtn = e.target.closest("[data-action='send-to-do']");
   if (sendToDoBtn) {
     const idea = STATE.ideas.find((i) => i.id === sendToDoBtn.dataset.idea);
