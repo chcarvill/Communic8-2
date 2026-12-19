@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Communic8 — Marketing &amp; Sales Board</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#7A9B7E" />
+<link rel="icon" type="image/png" href="assets/app-icon-192.png" />
+<link rel="apple-touch-icon" href="assets/app-icon-192.png" />
+<style>
+  :root {
+    --paper:      #FAF7F2;
+    --paper-dim:  #F1ECE3;
+    --ink:        #1F2937;
+    --ink-soft:   #5B6472;
+    --line:       #DAD3C6;
+
+    --sage:       #7A9B7E;
+    --sage-dark:  #4A6B4F;
+    --sage-tint:  #E7EEE6;
+
+    --clay:       #C97D5D;
+    --clay-dark:  #8A4F36;
+    --clay-tint:  #F3E3DA;
+
+    --coral:      #E07A6F; --coral-tint: #FBEAE7;
+    --amber:      #D9A441; --amber-tint: #FBF1DC;
+    --teal:       #4D8C8C; --teal-tint:  #E2EFEF;
+    --blue:       #5A7FB5; --blue-tint:  #E4EBF5;
+    --gray:       #8C8C8C; --gray-tint:  #ECECEC;
+    --purple:     #8C6FB0; --purple-tint:#EEE6F5;
+    --green:      #6FA15A; --green-tint: #E9F1E3;
+    --pink:       #C97DA0; --pink-tint:  #F6E6EE;
+
+    --shadow: 0 1px 2px rgba(31,41,55,0.06), 0 2px 8px rgba(31,41,55,0.06);
+    --shadow-lift: 0 6px 20px rgba(31,41,55,0.16);
+
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans:  "Inter", "Helvetica Neue", Arial, sans-serif;
+    --mono:  "IBM Plex Mono", "SF Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ── Header ─────────────────────────────────────────────── */
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 18px 28px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  header .title-block { display: flex; align-items: baseline; gap: 12px; }
+
+  header h1 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 22px;
+    margin: 0;
+    color: var(--ink);
+    letter-spacing: 0.2px;
+  }
+
+  header .subtitle {
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+
+  header .stats {
+    display: flex;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  header .stats b { color: var(--ink); font-weight: 600; }
+
+  /* ── Board tabs ─────────────────────────────────────────── */
+  #board-tabs {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 4px;
+    padding: 10px 28px 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    overflow-x: auto;
+  }
+  .board-tab {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 8px 14px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .board-tab:hover { color: var(--ink); }
+  .board-tab.active {
+    color: var(--sage-dark);
+    border-bottom-color: var(--sage);
+    font-weight: 600;
+  }
+
+  /* ── Toolbar ────────────────────────────────────────────── */
+  #focus-strip { padding: 10px 24px; background: var(--paper-dim); border-bottom: 1px solid var(--line); }
+  .focus-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); margin-bottom: 8px; }
+  .focus-head strong { color: var(--ink); font-family: var(--serif); font-size: 15px; }
+  .focus-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .focus-slot { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--sage); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .focus-slot input { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); }
+  .focus-slot label { font-size: 11px; color: var(--ink-soft); }
+  .focus-due { font-size: 11px; color: var(--clay-dark); font-weight: 600; }
+  @media (max-width: 760px) { .focus-slots { grid-template-columns: 1fr; } }
+
+  #results-view { flex: 1 1 auto; min-height: 0; overflow-y: auto; background: var(--paper); padding: 24px 28px 48px; }
+  .res-inner { max-width: 980px; margin: 0 auto; }
+  .res-inner h2 { font-family: var(--serif); font-size: 20px; margin: 0 0 4px; }
+  .res-sub { font-size: 12.5px; color: var(--ink-soft); font-style: italic; margin-bottom: 14px; }
+  .res-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .res-form { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end; }
+  .res-form .wide { grid-column: span 2; }
+  .res-form label { display: block; font-size: 11px; color: var(--ink-soft); margin-bottom: 2px; }
+  .res-form input, .res-bar select { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); }
+  .res-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .res-bar select { width: auto; }
+  .res-scroll { overflow-x: auto; }
+  .res-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .res-table th { text-align: right; font-size: 11px; font-weight: 600; color: var(--ink-soft); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .res-table td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--paper-dim); font-family: var(--mono); font-size: 12.5px; }
+  .res-table th:first-child, .res-table td:first-child { text-align: left; font-family: var(--sans); }
+  .res-focus { font-size: 10.5px; background: var(--sage-tint); color: var(--sage-dark); border-radius: 10px; padding: 1px 7px; margin-left: 6px; font-family: var(--sans); }
+  .res-bars { margin-top: 12px; display: grid; gap: 5px; }
+  .res-barrow { display: grid; grid-template-columns: 150px 1fr 30px; gap: 8px; align-items: center; font-size: 12px; }
+  .res-barrow span.fill { display: block; height: 10px; background: var(--sage); border-radius: 5px; min-width: 2px; }
+  .res-note { font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin-top: 10px; }
+  .res-del { background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 13px; }
+  @media (max-width: 760px) { #results-view { padding: 18px 18px 40px; } .res-form { grid-template-columns: 1fr 1fr; } .res-form .wide { grid-column: 1 / -1; } .res-barrow { grid-template-columns: 100px 1fr 26px; } }
+
+  #toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 28px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper-dim);
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 6px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: var(--sage-tint); border-color: var(--sage); }
+  .btn.primary { background: var(--sage); color: white; border-color: var(--sage-dark); }
+  .btn.primary:hover { background: var(--sage-dark); }
+
+  #search {
+    font-family: var(--sans);
+    font-size: 13px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 6px 12px;
+    border-radius: 7px;
+    width: 220px;
+    color: var(--ink);
+  }
+  #search:focus { outline: none; border-color: var(--sage); }
+
+  .toolbar-spacer { flex: 1; }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .legend-dot.creation { background: var(--sage); }
+  .legend-dot.application { background: var(--clay); }
+
+  #email-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: 14px;
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
+  #email-actions .btn {
+    font-size: 12px;
+    padding: 6px 11px;
+  }
+
+  /* ── Main split: canvas (top) / calendar (bottom) ──────────── */
+  #main-split {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  #canvas-wrap {
+    flex: 1 1 55%;
+    min-height: 180px;
+    position: relative;
+    overflow: auto;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(31,41,55,0.05) 1px, transparent 0) 0 0/22px 22px,
+      var(--paper);
+  }
+
+  #canvas {
+    position: relative;
+    width: 2300px;
+    height: 1850px;
+  }
+
+  .cluster-halo {
+    position: absolute;
+    border-radius: 40px;
+    pointer-events: none;
+    opacity: 0.55;
+  }
+
+  .cluster-label {
+    position: absolute;
+    font-family: var(--serif);
+    font-size: 13px;
+    font-style: italic;
+    color: var(--ink-soft);
+    pointer-events: none;
+    padding: 2px 6px;
+  }
+
+  /* divider between canvas and staging panel */
+  #divider {
+    flex: 0 0 auto;
+    height: 10px;
+    background: var(--paper-dim);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    cursor: row-resize;
+    position: relative;
+  }
+  #divider::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 50px;
+    height: 3px;
+    background: var(--line);
+    border-radius: 2px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* ── Staging panel (between canvas and calendar) ───────────── */
+  /* Holds spawned creation/application tiles that don't yet have  */
+  /* a scheduledDate — their "waiting room" before the calendar.   */
+  /* flex-basis is auto and grows with content (a full child-card  */
+  /* is ~110-140px tall); min/max-height bound it but never clip a */
+  /* card, since a clipped card is an unreachable drop target.     */
+  #staging-wrap {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper-dim);
+    border-bottom: 1px solid var(--line);
+    min-height: 150px;
+    max-height: 280px;
+  }
+
+  #staging-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 20px 6px;
+  }
+
+  #staging-header .staging-title {
+    font-family: var(--serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  #staging-header .staging-hint {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+
+  #staging-row {
+    flex: 1 1 auto;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 0 20px 14px;
+    overflow-x: auto;
+    overflow-y: auto;
+    min-height: 64px;
+  }
+
+  #staging-row.drag-over {
+    background: var(--sage-tint);
+  }
+
+  #staging-empty {
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-style: italic;
+    padding: 6px 2px 10px;
+  }
+
+  #staging-row .child-card {
+    flex: 0 0 auto;
+    width: 210px;
+  }
+
+  /* ── Calendar ───────────────────────────────────────────── */
+  #calendar-wrap {
+    flex: 1 1 45%;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    overflow: hidden;
+  }
+
+  #calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--line);
+    flex: 0 0 auto;
+  }
+
+  #calendar-header .week-label {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  #calendar-nav { display: flex; gap: 6px; align-items: center; }
+  #calendar-nav .btn { padding: 4px 10px; font-size: 12px; }
+
+  #view-toggle {
+    display: flex;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    overflow: hidden;
+    margin-right: 4px;
+  }
+  .view-toggle-btn {
+    border: none;
+    border-radius: 0;
+    padding: 4px 12px;
+    font-size: 12px;
+  }
+  .view-toggle-btn:hover { background: var(--sage-tint); }
+  .view-toggle-btn.active {
+    background: var(--sage);
+    color: white;
+  }
+  .view-toggle-btn.active:hover { background: var(--sage-dark); }
+
+  #calendar-grid {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .day-col {
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  .day-col:last-child { border-right: none; }
+
+  .day-col-header {
+    flex: 0 0 auto;
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper-dim);
+    position: sticky;
+    top: 0;
+  }
+
+  .day-name {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .day-date {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .day-col.today .day-col-header { background: var(--sage-tint); }
+
+  .day-drop-zone {
+    flex: 1 1 auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 90px;
+  }
+  .day-drop-zone.drag-over {
+    background: var(--sage-tint);
+    outline: 2px dashed var(--sage);
+    outline-offset: -4px;
+  }
+
+  /* ── Month view ─────────────────────────────────────────── */
+  #calendar-month-grid {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .month-weekday-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper-dim);
+    position: sticky;
+    top: 0;
+  }
+  .month-weekday-row span {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .month-weeks {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .month-week-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    flex: 1 1 auto;
+    min-height: 78px;
+  }
+
+  .month-cell {
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 5px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: background 0.12s;
+  }
+  .month-cell:hover { background: var(--sage-tint); }
+  .month-cell:nth-child(7n) { border-right: none; }
+  .month-cell.outside-month { opacity: 0.4; }
+  .month-cell.today { background: var(--sage-tint); }
+
+  .month-cell .month-date {
+    font-family: var(--serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    flex: 0 0 auto;
+  }
+
+  .month-cell .month-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .month-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+  .month-dot.creation { background: var(--sage); }
+  .month-dot.application { background: var(--clay); }
+  .month-dot.done { opacity: 0.4; }
+
+  .month-cell .month-overflow {
+    font-size: 10px;
+    color: var(--ink-soft);
+    font-family: var(--mono);
+  }
+
+
+
+  /* ── Idea cards (canvas) ────────────────────────────────── */
+  .idea-card {
+    position: absolute;
+    width: 190px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 10px 12px;
+    cursor: grab;
+    user-select: none;
+    transition: box-shadow 0.15s, transform 0.1s;
+  }
+  .idea-card:hover { box-shadow: var(--shadow-lift); }
+  .idea-card.dragging { opacity: 0.5; }
+
+  .idea-card .cat-tag {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.75;
+    margin-bottom: 4px;
+    display: inline-block;
+  }
+
+  .idea-card .idea-title {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .idea-card .idea-desc {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    line-height: 1.35;
+    margin-bottom: 6px;
+  }
+
+  .idea-card .spawn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .spawn-btn {
+    flex: 1;
+    font-family: var(--sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .spawn-btn img { width: 12px; height: 12px; }
+  .spawn-btn.creation { background: var(--sage-tint); color: var(--sage-dark); }
+  .spawn-btn.creation:hover { background: var(--sage); color: white; }
+  .spawn-btn.application { background: var(--clay-tint); color: var(--clay-dark); }
+  .spawn-btn.application:hover { background: var(--clay); color: white; }
+  .spawn-btn.spawned { opacity: 0.45; cursor: default; }
+  .spawn-btn.send-to-do { flex-basis: 100%; background: var(--blue-tint); color: var(--blue); }
+  .spawn-btn.send-to-do:hover { background: var(--blue); color: white; }
+
+  /* ── Child cards (creation / application) ──────────────── */
+  .child-card {
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    cursor: grab;
+    border: 1px solid transparent;
+    box-shadow: var(--shadow);
+    background: var(--paper);
+    user-select: none;
+  }
+  .child-card.dragging { opacity: 0.4; }
+  .child-card .child-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .child-card .child-head img { width: 11px; height: 11px; }
+  .child-card .child-parent {
+    font-size: 10px;
+    opacity: 0.7;
+    line-height: 1.25;
+  }
+
+  .child-card.creation { background: var(--sage-tint); border-color: var(--sage); color: var(--sage-dark); }
+  .child-card.application { background: var(--clay-tint); border-color: var(--clay); color: var(--clay-dark); }
+
+  .child-card.done {
+    background: var(--gray-tint) !important;
+    border-color: var(--line) !important;
+    color: var(--ink-soft) !important;
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+
+  .child-card .done-toggle {
+    float: right;
+    cursor: pointer;
+    font-size: 12px;
+    margin-left: 6px;
+  }
+
+  .child-card .unschedule-toggle {
+    float: right;
+    cursor: pointer;
+    font-size: 12px;
+    margin-left: 6px;
+    opacity: 0.75;
+  }
+  .child-card .unschedule-toggle:hover { opacity: 1; }
+
+  .child-card .schedule-row {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(31,41,55,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .child-card .schedule-label {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+  }
+  .child-card .schedule-date-input {
+    font-family: var(--sans);
+    font-size: 11px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    padding: 2px 4px;
+    background: var(--paper);
+    color: inherit;
+    width: 100%;
+    max-width: 130px;
+    cursor: pointer;
+  }
+
+  /* unscheduled creation/application chips embedded right on their   */
+  /* parent idea card — this is their "home" when not on the calendar */
+  .idea-card .idea-children {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .idea-card .idea-children .child-card {
+    width: 100%;
+  }
+
+  /* ── Modal for adding a new idea ───────────────────────── */
+  #modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(31,41,55,0.35);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  #modal-overlay.open { display: flex; }
+
+  #modal {
+    background: var(--paper);
+    border-radius: 14px;
+    padding: 22px 24px;
+    width: 380px;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lift);
+  }
+  #modal h2 {
+    font-family: var(--serif);
+    font-size: 17px;
+    margin: 0 0 14px;
+  }
+  #modal label {
+    font-size: 12px;
+    color: var(--ink-soft);
+    display: block;
+    margin: 10px 0 4px;
+  }
+  #modal input, #modal select, #modal textarea {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 13px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 7px 9px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  #modal textarea { resize: vertical; min-height: 50px; }
+  #modal .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    position: sticky;
+    bottom: 0;
+    margin: 16px -24px -22px;
+    padding: 12px 24px 22px;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+  }
+
+  /* ── Ideas repository page ─────────────────────────────── */
+  #repo-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--paper);
+    padding: 24px 28px 48px;
+  }
+  .repo-inner { max-width: 820px; margin: 0 auto; }
+
+  .repo-add {
+    background: var(--paper-dim);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .repo-add h2, .repo-list-head h2 {
+    font-family: var(--serif);
+    font-size: 17px;
+    margin: 0 0 4px;
+  }
+  .repo-add .repo-sub { font-size: 12.5px; color: var(--ink-soft); font-style: italic; margin-bottom: 12px; }
+  .repo-add textarea {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 74px;
+    resize: vertical;
+  }
+  .repo-add textarea:focus { outline: none; border-color: var(--sage); }
+  .repo-add-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+  /* step 2: the medium question */
+  .repo-medium {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+  }
+  .repo-medium .repo-q { font-family: var(--serif); font-size: 14.5px; font-weight: 600; margin-bottom: 2px; }
+  .repo-medium .repo-q-hint { font-size: 12px; color: var(--ink-soft); margin-bottom: 10px; }
+  .medium-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .medium-chip {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .medium-chip:hover { background: var(--sage-tint); border-color: var(--sage); }
+  .medium-chip.selected { background: var(--sage); border-color: var(--sage-dark); color: #fff; }
+  #repo-other-medium, #repo-series-name, #repo-cal-date {
+    margin-top: 10px;
+    width: 100%;
+    max-width: 320px;
+    font-family: var(--sans);
+    font-size: 13px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 6px 10px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .repo-medium-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+  .repo-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 26px 0 12px;
+  }
+  .repo-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+  .repo-filter .medium-chip { font-size: 11.5px; padding: 4px 11px; }
+
+  .repo-item {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .repo-item-body { flex: 1 1 auto; min-width: 0; }
+  .repo-item-text { font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
+  .repo-item-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  .repo-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--sage-tint);
+    color: var(--sage-dark);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .repo-tag.none { background: var(--gray-tint); color: var(--ink-soft); }
+  .repo-tag.cal { background: var(--clay-tint); color: var(--clay-dark); }
+  .repo-cal-quote {
+    font-size: 13px;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border-left: 3px solid var(--sage);
+    padding: 6px 10px;
+    margin: 8px 0 12px;
+    border-radius: 0 6px 6px 0;
+    white-space: pre-wrap;
+    max-height: 90px;
+    overflow: hidden;
+  }
+  .repo-cal-label { font-size: 12px; color: var(--ink-soft); display: block; margin: 12px 0 6px; }
+  #repo-cal-date { margin-top: 0; }
+  .repo-date { font-size: 11px; color: var(--ink-soft); margin-left: 4px; }
+  .repo-item-actions { display: flex; gap: 4px; flex: 0 0 auto; }
+  .repo-icon-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 7px;
+    border-radius: 6px;
+  }
+  .repo-icon-btn:hover { background: var(--clay-tint); color: var(--clay-dark); }
+  .repo-icon-btn.edit:hover { background: var(--sage-tint); color: var(--sage-dark); }
+  .repo-empty { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--ink-soft); padding: 8px 2px; }
+
+  @media (max-width: 768px) {
+    #repo-view { overflow: visible; padding: 18px 18px 40px; }
+  }
+
+  /* scrollbar polish */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ink-soft); }
+
+  /* ── Mobile: normal scrolling page instead of fixed app-shell ──── */
+  /* Desktop uses a fixed-height, no-scroll shell with internal panes  */
+  /* sized by JS-driven flex-basis (the divider drag). On a phone      */
+  /* there's no room for canvas + staging + calendar to all fit at a   */
+  /* usable size at once, so below this width we drop the fixed       */
+  /* height/overflow entirely and let each section take its natural   */
+  /* height, stacked in one normal scrolling page.                    */
+  @media (max-width: 768px) {
+    html, body {
+      height: auto;
+      overflow: visible;
+    }
+
+    #app {
+      height: auto;
+      min-height: 100vh;
+    }
+
+    header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 16px 18px 12px;
+    }
+    header .stats {
+      flex-wrap: wrap;
+      gap: 10px 16px;
+    }
+
+    #board-tabs {
+      padding: 8px 18px 0;
+    }
+    #toolbar {
+      padding: 10px 18px;
+    }
+    #search { width: 100%; }
+    .toolbar-spacer { flex: 0 0 100%; height: 0; }
+    .legend { width: 100%; justify-content: flex-start; }
+    #email-actions {
+      width: 100%;
+      margin-left: 0;
+      padding-left: 0;
+      border-left: none;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      margin-top: 4px;
+    }
+
+    #main-split {
+      flex: 1 1 auto;
+      display: block; /* stop being a flex column with computed pane heights */
+      height: auto;
+      overflow: visible;
+    }
+
+    #canvas-wrap {
+      flex: none !important; /* override any inline px height set by the desktop divider-drag JS */
+      height: 60vh;
+      min-height: 320px;
+      max-height: none;
+    }
+
+    /* the divider is a desktop-only drag-to-resize handle between two */
+    /* internally-scrolling panes; that interaction doesn't apply once  */
+    /* sections stack and scroll with the page, so hide it on mobile.   */
+    #divider {
+      display: none;
+    }
+
+    #staging-wrap {
+      flex: none !important;
+      min-height: 0;
+      max-height: none;
+    }
+    #staging-row {
+      flex-wrap: wrap;
+      overflow-x: visible;
+      overflow-y: visible;
+    }
+    #staging-row .child-card {
+      width: 100%;
+    }
+
+    #calendar-wrap {
+      flex: none !important;
+      min-height: 0;
+      height: auto;
+    }
+    #calendar-grid {
+      /* day columns side-by-side become unreadably thin on a phone; */
+      /* stack the week as 7 full-width rows instead, each tall      */
+      /* enough to actually show its cards without being clipped.   */
+      display: block;
+      overflow-y: visible;
+    }
+    .day-col {
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+      min-height: 0;
+    }
+    .day-col:last-child { border-bottom: none; }
+    .day-col-header {
+      position: static;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 10px 14px 8px;
+    }
+    .day-drop-zone {
+      min-height: 56px;
+      padding: 6px 14px 14px;
+    }
+
+    /* month view stays a real grid on mobile (it's compact dots, not  */
+    /* full cards), just with tighter cells and no hover affordance.   */
+    .month-week-row { min-height: 58px; }
+    .month-cell { padding: 4px 4px; }
+    .month-weekday-row span { padding: 5px 4px; font-size: 9px; }
+    #calendar-header {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #calendar-nav { flex-wrap: wrap; gap: 6px; }
+  }
+</style>
+</head>
+
+
+<body>
+
+<div id="app">
+
+  <header>
+    <div class="title-block">
+      <h1>Communic8 — Marketing &amp; Sales Board</h1>
+      <span class="subtitle">utilisable sales strategies</span>
+    </div>
+    <div class="stats" id="header-stats"></div>
+    <button class="btn" id="apps-btn" style="margin-left:12px" onclick="c8AppsMenu(this)">Apps ▾</button>
+  </header>
+
+  <div id="board-tabs">
+    <button class="board-tab active" data-board="random">Homepage</button>
+    <button class="board-tab" data-board="content">Content creation / marketing</button>
+    <button class="board-tab" data-board="f2f">F2F sales campaigns</button>
+    <button class="board-tab" data-board="repository">Ideas repository</button>
+    <button class="board-tab" data-board="results">Results</button>
+  </div>
+
+  <div id="focus-strip"></div>
+
+  <div id="toolbar">
+    <button class="btn primary" id="btn-add-idea">+ New idea</button>
+    <input id="search" type="text" placeholder="Filter ideas…" />
+    <div class="toolbar-spacer"></div>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot creation"></span> Creation</span>
+      <span class="legend-item"><span class="legend-dot application"></span> Application</span>
+    </div>
+    <div id="email-actions">
+      <button class="btn" onclick="exportBoardData()" title="Save the whole board as a file">⬇ Export</button>
+      <button class="btn" onclick="pickImportFile()" title="Load a board file saved from another device">⬆ Import</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+      <button class="btn" id="btn-email-calendar" title="Email what's currently on the calendar">✉ Calendar</button>
+      <button class="btn" id="btn-email-board" title="Email a full backup of the whole board">✉ Full board</button>
+    </div>
+  </div>
+
+  <div id="main-split">
+    <div id="canvas-wrap">
+      <div id="canvas"></div>
+    </div>
+
+    <div id="divider"></div>
+
+    <div id="staging-wrap">
+      <div id="staging-header">
+        <span class="staging-title">In motion — pick a date</span>
+        <span class="staging-hint">drag to the calendar, or set a date below</span>
+      </div>
+      <div id="staging-row"></div>
+    </div>
+
+    <div id="calendar-wrap">
+      <div id="calendar-header">
+        <div class="week-label" id="week-label">This week</div>
+        <div id="calendar-nav">
+          <div id="view-toggle">
+            <button class="btn view-toggle-btn active" id="btn-view-week">Week</button>
+            <button class="btn view-toggle-btn" id="btn-view-month">Month</button>
+          </div>
+          <button class="btn" id="btn-prev-week">‹ Prev</button>
+          <button class="btn" id="btn-today">Today</button>
+          <button class="btn" id="btn-next-week">Next ›</button>
+        </div>
+      </div>
+      <div id="calendar-grid"></div>
+      <div id="calendar-month-grid" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div id="results-view" style="display:none;"></div>
+
+  <div id="repo-view" style="display:none;">
+    <div class="repo-inner">
+      <div class="repo-add">
+        <h2>Capture an idea</h2>
+        <div class="repo-sub">Get it down now — sort it out later.</div>
+        <textarea id="repo-idea-input" placeholder="What's the idea?"></textarea>
+        <div class="repo-add-actions" id="repo-step1-actions">
+          <button class="btn primary" id="btn-repo-next">Add idea →</button>
+        </div>
+
+        <div class="repo-medium" id="repo-medium" style="display:none;">
+          <div class="repo-q">What form of communication or medium does this idea relate to?</div>
+          <div class="repo-q-hint">Pick as many as fit.</div>
+          <div class="medium-chips" id="repo-medium-chips"></div>
+          <input id="repo-other-medium" type="text" placeholder="Describe the medium…" style="display:none;" />
+          <input id="repo-series-name" type="text" placeholder="Which series is this episode part of?" style="display:none;" />
+          <div class="repo-medium-actions">
+            <button class="btn" id="btn-repo-cancel">Cancel</button>
+            <button class="btn primary" id="btn-repo-save">Save to repository</button>
+          </div>
+        </div>
+
+        <div class="repo-medium" id="repo-calendar" style="display:none;">
+          <div class="repo-q-hint" id="repo-cal-saved" style="color:var(--sage-dark); font-weight:600; margin-bottom:4px;">✓ Saved to the repository.</div>
+          <div class="repo-q">Do you wish to add this to the homepage calendar?</div>
+          <div class="repo-cal-quote" id="repo-cal-quote"></div>
+
+          <div class="repo-medium-actions" id="repo-cal-choice">
+            <button class="btn" id="btn-repo-cal-no">Not now</button>
+            <button class="btn primary" id="btn-repo-cal-yes">Yes, add it</button>
+          </div>
+
+          <div id="repo-cal-form" style="display:none;">
+            <label class="repo-cal-label" for="repo-cal-date">Which date?</label>
+            <input id="repo-cal-date" type="date" />
+            <label class="repo-cal-label">What will you do with it?</label>
+            <div class="medium-chips" id="repo-cal-type">
+              <button type="button" class="medium-chip" data-caltype="application">Do it — take an action</button>
+              <button type="button" class="medium-chip" data-caltype="creation">Build it — make something</button>
+            </div>
+            <div class="repo-medium-actions">
+              <button class="btn" id="btn-repo-cal-cancel">Cancel</button>
+              <button class="btn primary" id="btn-repo-cal-add">Add to calendar</button>
+            </div>
+          </div>
+
+          <div id="repo-cal-done" style="display:none;">
+            <div class="repo-q-hint" id="repo-cal-done-msg" style="margin-top:4px;"></div>
+            <div class="repo-medium-actions">
+              <button class="btn" id="btn-repo-cal-close">Stay here</button>
+              <button class="btn primary" id="btn-repo-cal-go">Go to homepage</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="repo-list-head">
+        <h2>Your ideas <span id="repo-count" style="font-family:var(--mono); font-size:12px; color:var(--ink-soft); font-weight:400;"></span></h2>
+        <div class="repo-filter" id="repo-filter"></div>
+      </div>
+      <div id="repo-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="modal-overlay">
+  <div id="modal">
+    <h2>Add a new idea</h2>
+    <label>Category</label>
+    <select id="modal-category"></select>
+    <div id="modal-new-category-row" style="display:none;">
+      <label>New category name</label>
+      <input id="modal-new-category-name" type="text" placeholder="e.g. Newsletter ideas" />
+    </div>
+    <label>Title</label>
+    <input id="modal-title" type="text" placeholder="e.g. Send a voice note to 3 old clients" />
+    <label id="modal-desc-label">Description (optional)</label>
+    <textarea id="modal-desc" placeholder="A line or two of context…"></textarea>
+
+    <div id="modal-content-fields" style="display:none;">
+      <label>What's your strategic objective here?</label>
+      <textarea id="modal-content-strategic" placeholder="Why this, why now — what's it in service of?"></textarea>
+      <label>Who's your market</label>
+      <input id="modal-content-market" type="text" placeholder="Who this is actually for" />
+      <label>What is the purpose of this content</label>
+      <textarea id="modal-content-purpose" placeholder="What it's meant to achieve"></textarea>
+      <label>Location</label>
+      <input id="modal-content-location" type="text" placeholder="Where it's shot/made" />
+      <label>What's your channel</label>
+      <input id="modal-content-channel" type="text" placeholder="e.g. YouTube" />
+      <label>What segment/s to be included</label>
+      <textarea id="modal-content-segments" placeholder="The pieces/sections this covers"></textarea>
+      <label>When will you plan?</label>
+      <input id="modal-content-plan-date" type="date" />
+      <label>When will you film?</label>
+      <input id="modal-content-film-date" type="date" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="btn-cancel-modal">Cancel</button>
+      <button class="btn primary" id="btn-save-idea">Add idea</button>
+    </div>
+  </div>
+</div>
+
+<script src="data-embedded.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
