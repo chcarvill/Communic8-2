@@ -251,8 +251,9 @@ function c8AppsMenu(btn) {
   });
   var r = btn.getBoundingClientRect();
   m.style.top = (window.scrollY + r.bottom + 6) + 'px';
-  m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + 'px';
+  m.style.maxWidth = 'calc(100vw - 16px)';
   document.body.appendChild(m);
+  m.style.left = Math.max(8, Math.min(r.left + window.scrollX, document.documentElement.clientWidth - m.offsetWidth - 8)) + 'px';
   setTimeout(function() { document.addEventListener('click', function close(e) { if (!m.contains(e.target) && e.target !== btn) { m.remove(); document.removeEventListener('click', close); } }); }, 0);
 }
 
