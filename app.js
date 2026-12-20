@@ -22,6 +22,7 @@ const CATEGORY_COLOR_VARS = {
 /* there's somewhere for a newly-added idea to file under.             */
 const BOARDS = [
   { id: "random", label: "Homepage", subtitle: "utilisable sales strategies" },
+  { id: "products", label: "Products & services", subtitle: "what you are actively selling, and where", page: true },
   { id: "content", label: "Content creation / marketing", subtitle: "posts, videos, and pieces to make" },
   { id: "f2f", label: "F2F sales campaigns", subtitle: "in-person pitches, meetups, and campaigns" },
   // The repository isn't a canvas board: it's its own page (no categories,
@@ -91,6 +92,7 @@ async function boot() {
   wireBoardTabs();
   wireFocusStrip();
   wireResults();
+  wireProducts();
   render();
   if (resultPre) applyResultPrefill(resultPre);
 }
@@ -121,6 +123,7 @@ function migrateState() {
     STATE.focusChannels = FOCUS_DEFAULTS.map((c) => ({ channel: c, why: "", review: "" }));
   }
   if (!Array.isArray(STATE.results)) STATE.results = [];
+  if (!Array.isArray(STATE.products)) STATE.products = [];
   while (STATE.focusChannels.length < FOCUS_SLOTS) STATE.focusChannels.push({ channel: "", why: "", review: "" });
 }
 
@@ -306,6 +309,62 @@ function pickImportFile() {
   input.click();
 }
 
+/* ---------------------------------------------------------- */
+/* Products & services: what you sell, and the best channels   */
+/* ---------------------------------------------------------- */
+function prodChannels(p) { return (p.channels || "").split(",").map((c) => c.trim()).filter(Boolean); }
+
+function renderProducts() {
+  const el = document.getElementById("products-view");
+  if (!el) return;
+  const wins = {};
+  STATE.results.forEach((r) => { const k = r.channel.trim().toLowerCase(); wins[k] = (wins[k] || 0) + r.wins; });
+  const focus = STATE.focusChannels.map((f) => (f.channel || "").trim().toLowerCase()).filter(Boolean);
+  const names = [...new Set([...STATE.focusChannels.map((f) => f.channel).filter(Boolean), ...STATE.categories.filter((c) => c.board === "random").map((c) => c.label)])];
+  el.innerHTML = `<div class="res-inner"><h2>Products &amp; services</h2><div class="res-sub">List what you're actively selling, then the channels that suit each one best. Channels with wins logged in Results are shown first.</div>
+  <datalist id="prod-list">${names.map((n) => `<option value="${escHtml(n)}"></option>`).join("")}</datalist>
+  ${STATE.products.map((p) => {
+    const ch = prodChannels(p).map((c, i) => ({ c, i, w: wins[c.toLowerCase()] || 0 })).sort((x, y) => (y.w - x.w) || (x.i - y.i));
+    const best = ch.length && ch[0].w > 0 ? ch[0].w : -1;
+    return `<div class="prod-card"><div class="prod-grid">
+      <div><label>Name</label><input data-prod="${p.id}" data-f="name" value="${escHtml(p.name)}" placeholder="e.g. Free coaching session"></div>
+      <div><label>Type</label><select data-prod="${p.id}" data-f="kind"><option${p.kind === "Product" ? " selected" : ""}>Product</option><option${p.kind === "Service" ? " selected" : ""}>Service</option></select></div>
+      <div><label>Price</label><input data-prod="${p.id}" data-f="price" value="${escHtml(p.price)}" placeholder="e.g. $120 or Free"></div></div>
+      <label>What it is</label><textarea data-prod="${p.id}" data-f="description">${escHtml(p.description)}</textarea>
+      <label>Best channels (comma separated, best first if you know)</label>
+      <div class="prod-chips">${ch.map((x) => `<span class="prod-chip${x.w === best ? " top" : ""}">${escHtml(x.c)}${focus.includes(x.c.toLowerCase()) ? " · focus" : ""}${x.w ? " · " + x.w + " win" + (x.w === 1 ? "" : "s") : ""}</span>`).join("") || '<span class="res-note">No channels yet</span>'}</div>
+      <input list="prod-list" data-prod="${p.id}" data-f="channels" value="${escHtml(p.channels)}" placeholder="Type a channel and add a comma, e.g. Cold outreach, The show">
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn" data-prod-send="${p.id}" title="Open in the calling app as a draft offer">→ Send to calls</button><button class="btn" data-prod-del="${p.id}">Delete</button></div></div>`;
+  }).join("") || '<div class="res-card res-note">Nothing listed yet. Add your first product or service below.</div>'}
+  <button class="btn primary" data-prod-add>+ Add product or service</button></div>`;
+}
+
+function wireProducts() {
+  const el = document.getElementById("products-view");
+  if (!el) return;
+  const find = (id) => STATE.products.find((p) => p.id === id);
+  el.addEventListener("input", (e) => {
+    const t = e.target, p = t.dataset.prod && find(t.dataset.prod);
+    if (p) { p[t.dataset.f] = t.value; saveToStorage(); }
+  });
+  el.addEventListener("change", (e) => { if (e.target.dataset.prod) renderProducts(); });
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("[data-prod-add]")) {
+      STATE.products.push({ id: "p" + Date.now(), name: "", kind: "Service", price: "", description: "", channels: "" });
+      saveToStorage(); renderProducts();
+    }
+    const send = e.target.closest("[data-prod-send]");
+    if (send) {
+      const p = find(send.dataset.prodSend);
+      if (!p || !p.name.trim()) { alert("Give it a name first, then send it."); return; }
+      c8Open("calls", { c8offer: p.name, c8id: p.id, c8note: p.description, c8cost: p.price, c8channels: p.channels });
+      return;
+    }
+    const del = e.target.closest("[data-prod-del]");
+    if (del && confirm("Delete this product or service?")) { STATE.products = STATE.products.filter((p) => p.id !== del.dataset.prodDel); saveToStorage(); renderProducts(); }
+  });
+}
+
 function renderFocusStrip() {
   const el = document.getElementById("focus-strip");
   if (!el) return;
@@ -388,6 +447,7 @@ function syncTabUI() {
   document.getElementById("main-split").style.display = isRepo ? "none" : "";
   document.getElementById("repo-view").style.display = isRepo && boardId === "repository" ? "block" : "none";
   document.getElementById("results-view").style.display = isRepo && boardId === "results" ? "block" : "none";
+  document.getElementById("products-view").style.display = isRepo && boardId === "products" ? "block" : "none";
 }
 
 function loadFromStorage() {
@@ -541,6 +601,10 @@ function monthGridWeeks(monthStart) {
 function render() {
   renderFocusStrip();
   const board = BOARDS.find((b) => b.id === STATE.currentBoard);
+  if (board && board.id === "products") {
+    renderProducts();
+    return;
+  }
   if (board && board.id === "results") {
     renderResults();
     return;
