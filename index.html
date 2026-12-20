@@ -162,6 +162,17 @@
   .res-del { background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 13px; }
   @media (max-width: 760px) { #results-view { padding: 18px 18px 40px; } .res-form { grid-template-columns: 1fr 1fr; } .res-form .wide { grid-column: 1 / -1; } .res-barrow { grid-template-columns: 100px 1fr 26px; } }
 
+  #products-view { flex: 1 1 auto; min-height: 0; overflow-y: auto; background: var(--paper); padding: 24px 28px 48px; }
+  .prod-card { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--sage); border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .prod-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+  .prod-card label { display: block; font-size: 11px; color: var(--ink-soft); margin: 8px 0 2px; }
+  .prod-card input, .prod-card textarea, .prod-card select { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); }
+  .prod-card textarea { min-height: 52px; resize: vertical; }
+  .prod-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+  .prod-chip { font-size: 12px; background: var(--paper-dim); border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; }
+  .prod-chip.top { background: var(--sage-tint); border-color: var(--sage); color: var(--sage-dark); }
+  @media (max-width: 760px) { #products-view { padding: 18px 18px 40px; } .prod-grid { grid-template-columns: 1fr; } }
+
   #toolbar {
     flex: 0 0 auto;
     display: flex;
@@ -1057,6 +1068,7 @@
 
   <div id="board-tabs">
     <button class="board-tab active" data-board="random">Homepage</button>
+    <button class="board-tab" data-board="products">Products &amp; services</button>
     <button class="board-tab" data-board="content">Content creation / marketing</button>
     <button class="board-tab" data-board="f2f">F2F sales campaigns</button>
     <button class="board-tab" data-board="repository">Ideas repository</button>
@@ -1114,6 +1126,8 @@
       <div id="calendar-month-grid" style="display:none;"></div>
     </div>
   </div>
+
+  <div id="products-view" style="display:none;"></div>
 
   <div id="results-view" style="display:none;"></div>
 
